@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Daily Field Timekeeping</title>
+<style>
+  :root{
+    --ink:#2b241c;
+    --loam:#6b5842;
+    --clay:#b3592a;
+    --clay-dark:#8f4520;
+    --ash:#e4ddd1;
+    --chalk:#f4f0e6;
+    --paper:#fffdf9;
+    --moss:#57624a;
+    --moss-bg:#e7ebe0;
+    --danger:#8f3b2c;
+    --o-horizon:#463a2b;
+    --a-horizon:#8a5a34;
+    --b-horizon:#b3592a;
+    --c-horizon:#8a8171;
+    --radius:14px;
+    --font-display:'Arial Narrow', 'Helvetica Neue Condensed Bold', Impact, sans-serif;
+    --font-body:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono:ui-monospace, 'SF Mono', 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--chalk);
+    color:var(--ink);
+    font-family:var(--font-body);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .page{max-width:480px;margin:0 auto;padding-bottom:48px;}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    background:var(--ink);
+    color:var(--chalk);
+    padding:28px 20px 22px;
+  }
+  .strata-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-bottom:16px;}
+  .strata-bar span{flex:1;}
+  .strata-bar .b-o{background:var(--o-horizon);}
+  .strata-bar .b-a{background:var(--a-horizon);}
+  .strata-bar .b-b{background:var(--b-horizon);}
+  .strata-bar .b-c{background:var(--c-horizon);}
+  .hero h1{
+    font-family:var(--font-display);
+    font-weight:900;
+    font-size:34px;
+    line-height:0.92;
+    letter-spacing:0.5px;
+    margin:0 0 8px;
+    text-transform:uppercase;
+  }
+  .hero p{
+    margin:0;
+    font-size:13.5px;
+    color:#c9c0af;
+    font-weight:500;
+  }
+
+  /* ---------- CARDS ---------- */
+  .card{
+    background:var(--paper);
+    margin:14px 16px;
+    padding:18px 16px 20px;
+    border-radius:var(--radius);
+    border:1px solid var(--ash);
+  }
+  .card h2{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:0.2px;
+    margin:0 0 14px;
+    text-transform:uppercase;
+    color:var(--ink);
+  }
+
+  /* ---------- FIELDS ---------- */
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    font-weight:600;
+    color:var(--loam);
+    margin-bottom:5px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+  }
+  input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{
+    width:100%;
+    font-family:var(--font-body);
+    font-size:16px; /* prevents iOS auto-zoom */
+    padding:11px 12px;
+    border:1.5px solid var(--ash);
+    border-radius:10px;
+    background:var(--chalk);
+    color:var(--ink);
+    min-height:44px;
+  }
+  select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236b5842'><path d='M5.5 7.5l4.5 4.5 4.5-4.5z'/></svg>");background-repeat:no-repeat;background-position:right 12px center;background-size:16px;padding-right:36px;}
+  textarea{min-height:78px;resize:vertical;font-family:var(--font-body);}
+  input:focus,select:focus,textarea:focus{
+    outline:none;
+    border-color:var(--clay);
+    background-color:var(--paper);
+  }
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 0.9fr;gap:8px;}
+
+  /* ---------- TIME ENTRIES ---------- */
+  .entry{
+    border:1.5px solid var(--ash);
+    border-radius:12px;
+    padding:14px 14px 12px;
+    margin-bottom:12px;
+    background:var(--chalk);
+    position:relative;
+  }
+  .entry-head{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:10px;
+  }
+  .entry-num{
+    font-family:var(--font-mono);
+    font-weight:600;
+    font-size:12px;
+    color:var(--clay-dark);
+    background:var(--moss-bg);
+    padding:3px 8px;
+    border-radius:6px;
+  }
+  .entry-num.moss{background:#e9e4d6;color:var(--loam);}
+  .entry-del{
+    border:none;background:none;
+    color:var(--danger);
+    font-size:12.5px;font-weight:600;
+    font-family:var(--font-body);
+    padding:6px 4px;
+    cursor:pointer;
+    text-decoration:underline;
+  }
+  .entry-hours{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px dashed var(--ash);
+    font-size:13px;
+    font-weight:600;
+    color:var(--loam);
+  }
+  .hours-value{
+    font-family:var(--font-mono);
+    font-size:16px;
+    font-weight:600;
+    color:var(--ink);
+  }
+  .btn-add{
+    width:100%;
+    padding:13px;
+    border-radius:10px;
+    border:1.5px dashed var(--clay);
+    background:none;
+    color:var(--clay-dark);
+    font-weight:600;
+    font-size:15px;
+    font-family:var(--font-body);
+    cursor:pointer;
+    min-height:44px;
+  }
+  .btn-add:active{background:#f4e6da;}
+
+  .total-row{
+    display:flex;justify-content:space-between;align-items:baseline;
+    margin-top:14px;
+    padding:12px 14px;
+    background:var(--moss-bg);
+    border-radius:10px;
+  }
+  .total-row span:first-child{font-size:13px;font-weight:600;color:var(--moss);text-transform:uppercase;letter-spacing:0.04em;}
+  .total-value{font-family:var(--font-mono);font-size:22px;font-weight:600;color:var(--moss);}
+
+
+  /* ---------- ACTIONS ---------- */
+  .actions{padding:6px 16px 4px;display:flex;flex-direction:column;gap:10px;}
+  .actions button{
+    font-family:var(--font-body);
+    font-size:15px;font-weight:700;
+    padding:14px;
+    border-radius:10px;
+    border:none;
+    cursor:pointer;
+    min-height:48px;
+  }
+  #csvBtn,#printBtn{background:var(--ink);color:var(--chalk);}
+  #csvBtn:active,#printBtn:active{background:#000;}
+  #emailBtn{background:var(--clay);color:#fff;}
+  #emailBtn:active{background:var(--clay-dark);}
+  .btn-danger{background:none !important;color:var(--danger) !important;border:1.5px solid var(--danger) !important;}
+  .save-note{
+    text-align:center;
+    font-size:11.5px;
+    color:var(--loam);
+    margin:4px 0 0;
+    font-family:var(--font-mono);
+    letter-spacing:0.02em;
+  }
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(12px);
+    background:var(--ink);color:var(--chalk);
+    padding:10px 18px;border-radius:20px;
+    font-size:13.5px;font-weight:600;
+    opacity:0;transition:opacity .2s ease, transform .2s ease;
+    pointer-events:none;
+    z-index:20;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  @media print{
+    body{background:#fff;}
+    .actions,.save-note,.btn-add,.entry-del,.toast{display:none !important;}
+    .hero{background:#fff;color:#000;padding:6px 0;}
+    .strata-bar span{opacity:0.6;}
+    .card{border:1px solid #999;margin:8px 0;break-inside:avoid;}
+    input,select,textarea{border:1px solid #999;background:#fff;}
+    .page{max-width:100%;padding:0 8px;}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="hero">
+    <div class="strata-bar"><span class="b-o"></span><span class="b-a"></span><span class="b-b"></span><span class="b-c"></span></div>
+    <h1>Daily Field<br>Timekeeping</h1>
+    <p>Log hours by site, right from the trench.</p>
+  </div>
+
+  <form id="tsForm" onsubmit="return false;">
+
+    <section class="card">
+      <h2>Crew</h2>
+      <div class="row2">
+        <div class="field"><label for="employeeName">Employee name</label><input id="employeeName" type="text" autocomplete="name"></div>
+        <div class="field"><label for="date">Date</label><input id="date" type="date"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Time Entries</h2>
+      <div id="entries"></div>
+      <button type="button" id="addEntry" class="btn-add">+ Add time entry</button>
+      <div class="total-row">
+        <span>Total hours today</span>
+        <span id="totalHours" class="total-value">0.00</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Site Notes</h2>
+      <div class="field"><label for="notes">Conditions / notes</label><textarea id="notes" rows="3" placeholder="Anything to flag..."></textarea></div>
+    </section>
+
+  </form>
+
+  <div class="actions">
+    <button type="button" id="csvBtn">Download CSV</button>
+    <button type="button" id="emailBtn">Email completed form to AccessArc</button>
+    <button type="button" id="printBtn">Print / save as PDF</button>
+    <button type="button" id="clearBtn" class="btn-danger">Clear form</button>
+  </div>
+  <p class="save-note" id="saveNote">Draft auto-saves to this device</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var entriesEl = document.getElementById('entries');
+  var entryCount = 0;
+  var STORAGE_KEY = 'accessarc_timesheet_draft';
+  var hasStorage = (function(){
+    try{
+      var testKey = '__storage_test__';
+      localStorage.setItem(testKey, '1');
+      localStorage.removeItem(testKey);
+      return true;
+    } catch(e){
+      return false;
+    }
+  })();
+
+  function debounce(fn, wait){
+    var t;
+    return function(){
+      var args = arguments;
+      clearTimeout(t);
+      t = setTimeout(function(){ fn.apply(null, args); }, wait);
+    };
+  }
+
+  function toMinutes(t){
+    if(!t) return null;
+    var parts = t.split(':');
+    if(parts.length < 2) return null;
+    return (parseInt(parts[0],10)*60) + parseInt(parts[1],10);
+  }
+
+  function calcHours(start,end,brk){
+    var s = toMinutes(start), e = toMinutes(end);
+    if(s===null || e===null) return 0;
+    var diff = e - s;
+    if(diff < 0) diff += 24*60;
+    diff -= (parseFloat(brk) || 0);
+    if(diff < 0) diff = 0;
+    return diff/60;
+  }
+
+  function renumberEntries(){
+    var nodes = entriesEl.querySelectorAll('.entry');
+    nodes.forEach(function(node, i){
+      node.querySelector('.entry-num').textContent = String(i+1).padStart(2,'0');
+    });
+  }
+
+  function recalcTotals(){
+    var total = 0;
+    entriesEl.querySelectorAll('.entry').forEach(function(node){
+      var start = node.querySelector('.start').value;
+      var end = node.querySelector('.end').value;
+      var brk = node.querySelector('.break').value;
+      var hrs = calcHours(start, end, brk);
+      node.querySelector('.hours-value').textContent = hrs.toFixed(2);
+      total += hrs;
+    });
+    document.getElementById('totalHours').textContent = total.toFixed(2);
+    saveDraftDebounced();
+  }
+
+  var TASK_OPTIONS = [
+    'Pre-Start/Smoke In',
+    'Survey',
+    'Artefact Collection',
+    'Monitoring',
+    'Burial Inspections/Management',
+    'Pre-Ex/Mark Out',
+    'Test Excavation',
+    'Salvage Excavation',
+    'Sieving',
+    'Artefact Processing/Recording',
+    'Reporting',
+    'Admin/Site Management',
+    'Contingencies',
+    'Meetings',
+    'Other (Add Notes)'
+  ];
+
+  function taskOptionsHTML(selected){
+    var html = '<option value="" disabled' + (selected ? '' : ' selected') + '>Select task...</option>';
+    TASK_OPTIONS.forEach(function(opt){
+      html += '<option value="' + opt + '"' + (opt === selected ? ' selected' : '') + '>' + opt + '</option>';
+    });
+    return html;
+  }
+
+  function addEntry(data){
+    data = data || {};
+    entryCount++;
+    var wrap = document.createElement('div');
+    wrap.className = 'entry';
+    wrap.innerHTML =
+      '<div class="entry-head">' +
+        '<span class="entry-num">' + String(entryCount).padStart(2,'0') + '</span>' +
+        '<button type="button" class="entry-del">Remove</button>' +
+      '</div>' +
+      '<div class="field"><label>Work Area</label><input class="site" type="text" value="' + (data.site||'') + '"></div>' +
+      '<div class="field"><label>Task / Activity</label><select class="task">' + taskOptionsHTML(data.task) + '</select></div>' +
+      '<div class="row3">' +
+        '<div class="field"><label>Start</label><input class="start" type="time" value="' + (data.start||'') + '"></div>' +
+        '<div class="field"><label>End</label><input class="end" type="time" value="' + (data.end||'') + '"></div>' +
+        '<div class="field"><label>Break (min)</label><input class="break" type="number" min="0" step="5" value="' + (data.brk!==undefined?data.brk:0) + '"></div>' +
+      '</div>' +
+      '<div class="entry-hours"><span>Hours</span><span class="hours-value">0.00</span></div>';
+
+    entriesEl.appendChild(wrap);
+
+    wrap.querySelector('.entry-del').addEventListener('click', function(){
+      wrap.remove();
+      renumberEntries();
+      recalcTotals();
+    });
+    wrap.querySelectorAll('input, select').forEach(function(inp){
+      inp.addEventListener('input', recalcTotals);
+      inp.addEventListener('change', recalcTotals);
+    });
+    recalcTotals();
+  }
+
+  document.getElementById('addEntry').addEventListener('click', function(){
+    addEntry();
+  });
+
+  // ---------- top-level fields autosave ----------
+  ['employeeName','date','notes'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', saveDraftDebounced);
+  });
+
+  // ---------- gather / summary ----------
+  function gatherState(){
+    var entries = [];
+    entriesEl.querySelectorAll('.entry').forEach(function(node){
+      entries.push({
+        site: node.querySelector('.site').value,
+        task: node.querySelector('.task').value,
+        start: node.querySelector('.start').value,
+        end: node.querySelector('.end').value,
+        brk: node.querySelector('.break').value,
+        hours: node.querySelector('.hours-value').textContent
+      });
+    });
+    return {
+      employeeName: document.getElementById('employeeName').value,
+      date: document.getElementById('date').value,
+      notes: document.getElementById('notes').value,
+      total: document.getElementById('totalHours').textContent,
+      entries: entries
+    };
+  }
+
+  function buildSummaryText(){
+    var s = gatherState();
+    var lines = [];
+    lines.push('DAILY FIELD TIMEKEEPING — ' + (s.date || '(no date)'));
+    lines.push('Employee: ' + (s.employeeName || '—'));
+    lines.push('');
+    lines.push('Time entries:');
+    if(s.entries.length === 0){
+      lines.push('  (none logged)');
+    }
+    s.entries.forEach(function(e, i){
+      lines.push('  ' + (i+1) + '. ' + (e.site||'Work area?') + ' — ' + (e.task||'Task?') + ': ' +
+        (e.start||'--:--') + '–' + (e.end||'--:--') + ' (break ' + (e.brk||0) + 'm) = ' + e.hours + 'h');
+    });
+    lines.push('');
+    lines.push('Total hours: ' + s.total);
+    if(s.notes){
+      lines.push('');
+      lines.push('Notes: ' + s.notes);
+    }
+    return lines.join('\n');
+  }
+
+  function csvEscape(val){
+    var s = (val===undefined || val===null) ? '' : String(val);
+    if(/[",\n]/.test(s)){
+      s = '"' + s.replace(/"/g,'""') + '"';
+    }
+    return s;
+  }
+
+  function buildCSV(){
+    var s = gatherState();
+    var header = ['Date','Employee Name','Work Area','Task / Activity','Start','End','Break (min)','Hours','Notes'];
+    var rows = [header];
+    var entries = s.entries.length ? s.entries : [{site:'',task:'',start:'',end:'',brk:'',hours:'0.00'}];
+    entries.forEach(function(e){
+      rows.push([s.date, s.employeeName, e.site, e.task, e.start, e.end, e.brk, e.hours, s.notes]);
+    });
+    return rows.map(function(row){
+      return row.map(csvEscape).join(',');
+    }).join('\r\n');
+  }
+
+  function tsvEscape(val){
+    var s = (val===undefined || val===null) ? '' : String(val);
+    return s.replace(/[\t\r\n]+/g, ' ').trim();
+  }
+
+  function buildTSV(){
+    var s = gatherState();
+    var header = ['Date','Employee Name','Work Area','Task / Activity','Start','End','Break (min)','Hours','Notes'];
+    var rows = [header];
+    var entries = s.entries.length ? s.entries : [{site:'',task:'',start:'',end:'',brk:'',hours:'0.00'}];
+    entries.forEach(function(e){
+      rows.push([s.date, s.employeeName, e.site, e.task, e.start, e.end, e.brk, e.hours, s.notes]);
+    });
+    return rows.map(function(row){
+      return row.map(tsvEscape).join('\t');
+    }).join('\n');
+  }
+
+  function slug(str){
+    return (str||'unnamed').trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'') || 'unnamed';
+  }
+
+  function csvFilename(){
+    var s = gatherState();
+    return 'timesheet_' + (s.date||'undated') + '_' + slug(s.employeeName) + '.csv';
+  }
+
+  function downloadCSV(){
+    var csv = buildCSV();
+    var blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = csvFilename();
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function showToast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 1800);
+  }
+
+  document.getElementById('csvBtn').addEventListener('click', function(){
+    downloadCSV();
+    showToast('CSV downloaded');
+  });
+
+  var emailBtn = document.getElementById('emailBtn');
+  var emailStepPending = false;
+  var emailStepTimeout = null;
+
+  function buildMailBody(){
+    return 'Hi AccessArc,\n\n' +
+      'My completed CSV file is attached (please check it\u2019s attached before sending). If it\u2019s easier, the block below can also be pasted directly into Excel \u2014 select everything between the two marker lines, copy, then paste into cell A1.\n\n' +
+      '===== COPY FROM HERE =====\n' +
+      buildTSV() +
+      '\n===== COPY TO HERE =====\n\n' +
+      buildSummaryText();
+  }
+
+  emailBtn.addEventListener('click', function(){
+    if(!emailStepPending){
+      downloadCSV();
+      emailStepPending = true;
+      emailBtn.textContent = 'CSV saved — tap again to open Mail →';
+      showToast('CSV downloaded — now tap again');
+      clearTimeout(emailStepTimeout);
+      emailStepTimeout = setTimeout(resetEmailButton, 20000);
+      return;
+    }
+
+    var s = gatherState();
+    var subject = 'Field Timesheet — ' + (s.employeeName || 'Employee') + ' — ' + (s.date || '');
+    var mailtoUrl = 'mailto:info@accessarc.com.au' +
+      '?subject=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(buildMailBody());
+    window.location.href = mailtoUrl;
+    resetEmailButton();
+  });
+
+  function resetEmailButton(){
+    emailStepPending = false;
+    emailBtn.textContent = 'Email completed form to AccessArc';
+    clearTimeout(emailStepTimeout);
+  }
+
+  document.getElementById('printBtn').addEventListener('click', function(){
+    window.print();
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', function(){
+    if(!confirm('Clear all fields on this form? This cannot be undone.')) return;
+    document.getElementById('tsForm').reset();
+    entriesEl.innerHTML = '';
+    entryCount = 0;
+    addEntry();
+    setDefaultDate();
+    if(hasStorage){
+      try{ localStorage.removeItem(STORAGE_KEY); } catch(e){}
+    }
+    recalcTotals();
+    showToast('Form cleared');
+  });
+
+  // ---------- persistence ----------
+  var saveDraftDebounced = debounce(saveDraft, 500);
+
+  function saveDraft(){
+    if(!hasStorage) return;
+    var state = gatherState();
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+  }
+
+  function loadDraft(){
+    if(!hasStorage){
+      addEntry();
+      setDefaultDate();
+      return;
+    }
+    var raw;
+    try{ raw = localStorage.getItem(STORAGE_KEY); } catch(e){ raw = null; }
+
+    if(!raw){
+      addEntry();
+      setDefaultDate();
+      return;
+    }
+    var s;
+    try{ s = JSON.parse(raw); } catch(e){ s = null; }
+    if(!s){ addEntry(); setDefaultDate(); return; }
+
+    document.getElementById('employeeName').value = s.employeeName || '';
+    document.getElementById('date').value = s.date || '';
+    document.getElementById('notes').value = s.notes || '';
+
+    if(s.entries && s.entries.length){
+      s.entries.forEach(function(e){ addEntry(e); });
+    } else {
+      addEntry();
+    }
+    if(!s.date) setDefaultDate();
+
+    recalcTotals();
+  }
+
+  function setDefaultDate(){
+    var d = document.getElementById('date');
+    if(!d.value){
+      var today = new Date();
+      var iso = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+      d.value = iso;
+    }
+  }
+
+  document.getElementById('date').addEventListener('change', saveDraftDebounced);
+
+  // ---------- init ----------
+  loadDraft();
+  document.getElementById('saveNote').textContent = hasStorage ? 'Draft auto-saves to this device' : 'Auto-save unavailable — private/incognito browsing may block it';
+})();
+</script>
+</body>
+</html>
