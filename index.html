@@ -111,7 +111,6 @@
     background-color:var(--paper);
   }
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-  .row3{display:grid;grid-template-columns:1fr 1fr 0.9fr;gap:8px;}
 
   /* ---------- TIME ENTRIES ---------- */
   .entry{
@@ -311,12 +310,18 @@
     return (parseInt(parts[0],10)*60) + parseInt(parts[1],10);
   }
 
-  function calcHours(start,end,brk){
+  function calcHours(start,end,breakStart,breakEnd){
     var s = toMinutes(start), e = toMinutes(end);
     if(s===null || e===null) return 0;
     var diff = e - s;
     if(diff < 0) diff += 24*60;
-    diff -= (parseFloat(brk) || 0);
+
+    var bs = toMinutes(breakStart), be = toMinutes(breakEnd);
+    if(bs!==null && be!==null){
+      var breakDiff = be - bs;
+      if(breakDiff < 0) breakDiff += 24*60;
+      diff -= breakDiff;
+    }
     if(diff < 0) diff = 0;
     return diff/60;
   }
@@ -333,8 +338,9 @@
     entriesEl.querySelectorAll('.entry').forEach(function(node){
       var start = node.querySelector('.start').value;
       var end = node.querySelector('.end').value;
-      var brk = node.querySelector('.break').value;
-      var hrs = calcHours(start, end, brk);
+      var breakStart = node.querySelector('.break-start').value;
+      var breakEnd = node.querySelector('.break-end').value;
+      var hrs = calcHours(start, end, breakStart, breakEnd);
       node.querySelector('.hours-value').textContent = hrs.toFixed(2);
       total += hrs;
     });
@@ -380,10 +386,13 @@
       '</div>' +
       '<div class="field"><label>Work Area</label><input class="site" type="text" value="' + (data.site||'') + '"></div>' +
       '<div class="field"><label>Task / Activity</label><select class="task">' + taskOptionsHTML(data.task) + '</select></div>' +
-      '<div class="row3">' +
+      '<div class="row2">' +
         '<div class="field"><label>Start</label><input class="start" type="time" value="' + (data.start||'') + '"></div>' +
         '<div class="field"><label>End</label><input class="end" type="time" value="' + (data.end||'') + '"></div>' +
-        '<div class="field"><label>Break (min)</label><input class="break" type="number" min="0" step="5" value="' + (data.brk!==undefined?data.brk:0) + '"></div>' +
+      '</div>' +
+      '<div class="row2">' +
+        '<div class="field"><label>Break Start</label><input class="break-start" type="time" value="' + (data.breakStart||'') + '"></div>' +
+        '<div class="field"><label>Break End</label><input class="break-end" type="time" value="' + (data.breakEnd||'') + '"></div>' +
       '</div>' +
       '<div class="entry-hours"><span>Hours</span><span class="hours-value">0.00</span></div>';
 
@@ -419,7 +428,8 @@
         task: node.querySelector('.task').value,
         start: node.querySelector('.start').value,
         end: node.querySelector('.end').value,
-        brk: node.querySelector('.break').value,
+        breakStart: node.querySelector('.break-start').value,
+        breakEnd: node.querySelector('.break-end').value,
         hours: node.querySelector('.hours-value').textContent
       });
     });
@@ -443,8 +453,9 @@
       lines.push('  (none logged)');
     }
     s.entries.forEach(function(e, i){
+      var breakLabel = (e.breakStart && e.breakEnd) ? (e.breakStart + '–' + e.breakEnd) : 'none';
       lines.push('  ' + (i+1) + '. ' + (e.site||'Work area?') + ' — ' + (e.task||'Task?') + ': ' +
-        (e.start||'--:--') + '–' + (e.end||'--:--') + ' (break ' + (e.brk||0) + 'm) = ' + e.hours + 'h');
+        (e.start||'--:--') + '–' + (e.end||'--:--') + ' (break ' + breakLabel + ') = ' + e.hours + 'h');
     });
     lines.push('');
     lines.push('Total hours: ' + s.total);
@@ -465,11 +476,11 @@
 
   function buildCSV(){
     var s = gatherState();
-    var header = ['Date','Employee Name','Work Area','Task / Activity','Start','End','Break (min)','Hours','Notes'];
+    var header = ['Date','Employee Name','Work Area','Task / Activity','Start','End','Break Start','Break End','Hours','Notes'];
     var rows = [header];
-    var entries = s.entries.length ? s.entries : [{site:'',task:'',start:'',end:'',brk:'',hours:'0.00'}];
+    var entries = s.entries.length ? s.entries : [{site:'',task:'',start:'',end:'',breakStart:'',breakEnd:'',hours:'0.00'}];
     entries.forEach(function(e){
-      rows.push([s.date, s.employeeName, e.site, e.task, e.start, e.end, e.brk, e.hours, s.notes]);
+      rows.push([s.date, s.employeeName, e.site, e.task, e.start, e.end, e.breakStart, e.breakEnd, e.hours, s.notes]);
     });
     return rows.map(function(row){
       return row.map(csvEscape).join(',');
@@ -483,11 +494,11 @@
 
   function buildTSV(){
     var s = gatherState();
-    var header = ['Date','Employee Name','Work Area','Task / Activity','Start','End','Break (min)','Hours','Notes'];
+    var header = ['Date','Employee Name','Work Area','Task / Activity','Start','End','Break Start','Break End','Hours','Notes'];
     var rows = [header];
-    var entries = s.entries.length ? s.entries : [{site:'',task:'',start:'',end:'',brk:'',hours:'0.00'}];
+    var entries = s.entries.length ? s.entries : [{site:'',task:'',start:'',end:'',breakStart:'',breakEnd:'',hours:'0.00'}];
     entries.forEach(function(e){
-      rows.push([s.date, s.employeeName, e.site, e.task, e.start, e.end, e.brk, e.hours, s.notes]);
+      rows.push([s.date, s.employeeName, e.site, e.task, e.start, e.end, e.breakStart, e.breakEnd, e.hours, s.notes]);
     });
     return rows.map(function(row){
       return row.map(tsvEscape).join('\t');
